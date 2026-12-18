@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#390d0c">
+  <title>С Новым годом, любимая!</title>
+  <link rel="icon" href="img/heart.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="content.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="snow.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 16">
+      <path d="M1 8h21m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    </symbol>
+  </svg>
+
+  <main class="card">
+    <canvas id="snow" aria-hidden="true"></canvas>
+
+    <section class="greeting" id="greeting" aria-labelledby="title">
+      <h1 class="script" id="title" tabindex="-1">
+        <span>С Новым</span> <span>годом!</span>
+        <svg class="flourish" aria-hidden="true" viewBox="0 0 165 82" fill="none">
+          <path d="M3 64C15 68 35 65 54 51C88 26 81 5 66 8C50 11 46 37 60 51C65 56 70 61 74 66C91 41 130 25 116 11C107 2 87 18 84 32C81 48 109 64 133 57C143 54 152 48 160 39" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+        </svg>
+      </h1>
+      <p class="intro">Дорогая София! Это наш второй Новый год вместе и я очень хочу завершить этот прекрасный год так, чтобы ты была невероятно счастлива тому как он прошел! Чтобы получить финальный подарок тебе нужно пройти небольшой тест по этому году, после чего я дам тебе подсказку</p>
+      <button class="link" id="start" type="button">Начать тест <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      <svg class="stamp" viewBox="214 144 588 736" aria-hidden="true">
+        <mask id="perforation" maskUnits="userSpaceOnUse" x="214" y="144" width="588" height="736">
+          <rect x="214" y="144" width="588" height="736" fill="white"/>
+          <g stroke="black" stroke-width="29" stroke-linecap="round">
+            <path d="M204 140H820 M204 884H820" stroke-dasharray="0 35.6"/>
+            <path d="M210 145V890 M806 145V890" stroke-dasharray="0 38.5"/>
+          </g>
+        </mask>
+        <image href="img/mark.jpg" width="1024" height="1024" mask="url(#perforation)"/>
+      </svg>
+    </section>
+
+    <section id="quiz" class="paper" aria-labelledby="question" hidden>
+      <button class="back" id="back" type="button"><svg aria-hidden="true"><use href="#arrow"/></svg> Назад</button>
+      <p id="progress">Вопрос 1</p>
+      <h2 id="question" tabindex="-1">Наш год в фотографиях</h2>
+      <p id="guide">Нажимай на фото от самого раннего до самого позднего. Нажми ещё раз, чтобы снять номер.</p>
+      <div id="photos"></div>
+      <div class="actions">
+        <button id="check" disabled>Проверить</button>
+        <button id="retry" hidden>Попробовать снова</button>
+        <div id="complete" hidden>Всё верно! <button id="next">Дальше →</button></div>
+      </div>
+    </section>
+
+    <section id="music" class="paper" aria-labelledby="music-title" hidden>
+      <button class="back" id="music-back"><svg aria-hidden="true"><use href="#arrow"/></svg> Назад</button>
+      <p class="step">Вопрос 2</p>
+      <h2 id="music-title" tabindex="-1">Какая песня является нашей самой любимой по версии Spotify?</h2>
+      <p class="hint">Нажми на обложку, чтобы послушать, и на название, чтобы выбрать ответ.</p>
+      <div id="tracks" role="radiogroup" aria-labelledby="music-title"></div>
+      <audio id="player" preload="none"></audio>
+      <p class="hint" id="audio-status" role="status">Фрагменты из Apple Music</p>
+      <div class="actions" aria-live="polite">
+        <button id="music-check" disabled>Проверить</button>
+        <p id="music-success" hidden>Всё верно!</p>
+      </div>
+    </section>
+
+    <dialog id="viewer" aria-label="Фотография крупным планом">
+      <img alt="Увеличенная фотография">
+      <button aria-label="Закрыть">×</button>
+    </dialog>
+
+    <section class="mail" id="mail" aria-labelledby="mail-title" hidden>
+      <h2 class="script" id="mail-title" tabindex="-1">Для тебя</h2>
+      <button id="open-letter" type="button">
+        <span class="envelope" aria-hidden="true">
+          <span class="page"></span>
+          <span class="pocket"></span>
+          <span class="flap"></span>
+          <span class="seal"><img src="img/heart.svg" width="30" height="30" alt=""></span>
+        </span>
+        <span class="link">Открыть конверт <svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </button>
+    </section>
+
+    <section class="paper note" id="note" aria-labelledby="note-title" hidden>
+      <img src="img/heart.svg" width="38" height="38" alt="">
+      <h2 id="note-title" class="script" tabindex="-1">Любимая!</h2>
+      <p id="invitation"></p>
+      <p id="location"></p>
+      <p class="script signature">Я люблю тебя</p>
+      <button class="link" id="restart" type="button">Начать сначала</button>
+    </section>
+    <noscript>Чтобы открыть письмо, включи JavaScript в браузере.</noscript>
+  </main>
+</body>
+</html>
