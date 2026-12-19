@@ -1,5 +1,9 @@
 const greetingContent = {
-  location: 'Твой подарок под ёлкой, за самой большой коробкой.',
+  questions: [
+    { type: 'photos' },
+    { type: 'music' }
+  ],
+  location: 'Ты можешь получить свой подарок в своей любимой кофейне Череповца. Нужно заказать «Секретный напиток».',
   photos: [1, 2, 3, 4, 5, 6],
   tracks: [
     {
@@ -21,6 +25,16 @@ const greetingContent = {
       artist: 'J.Cole', title: 'Work Out',
       cover: 'music/work-out.jpg',
       preview: 'music/work-out.m4a'
+    },
+    {
+      artist: 'Lana Del Rey', title: 'Brooklyn Baby',
+      cover: 'music/brooklyn-baby.jpg',
+      preview: 'music/brooklyn-baby.m4a'
+    },
+    {
+      artist: 'Drake feat. Majid Jordan', title: 'Hold On, We’re Going Home',
+      cover: 'music/hold-on-were-going-home.jpg',
+      preview: 'music/hold-on-were-going-home.m4a'
     }
   ]
 };

@@ -1,7 +1,28 @@
 (() => {
+  const stickers = document.querySelector('.stickers');
+  const animals = ['bunnies', 'fox', 'deer', 'bear', 'squirrel'];
+  function layoutStickers() {
+    const width = stickers.clientWidth;
+    const height = stickers.clientHeight;
+    if (!width || !height) return;
+    // Odd columns alternate the tilt on successive rows.
+    const columns = Math.max(5, 2 * Math.round((width / 130 - 1) / 2) + 1);
+    const rows = height > width ? 11 : Math.max(1, Math.ceil(height / (width / columns * .88)));
+    stickers.style.setProperty('--size', Math.min(width / columns, height / rows) * .68 + 'px');
+    if (stickers.dataset.layout === columns + 'x' + rows) return;
+    stickers.dataset.layout = columns + 'x' + rows;
+    stickers.style.gridTemplateColumns = 'repeat(' + columns + ', 1fr)';
+    stickers.replaceChildren(...Array.from({ length: columns * rows }, (_, i) => {
+      const sticker = document.createElement('span');
+      sticker.className = animals[(i % columns + 2 * Math.floor(i / columns)) % animals.length];
+      return sticker;
+    }));
+  }
+  layoutStickers();
+  window.addEventListener('resize', layoutStickers);
+
   const { photos, location } = greetingContent;
   const byId = id => document.getElementById(id);
-  const screens = ['greeting', 'quiz', 'music', 'mail', 'note'].map(byId);
   const grid = byId('photos');
   const viewer = byId('viewer');
   const instructions = byId('guide').textContent;
@@ -9,7 +30,8 @@
   let opening = false;
 
   function show(id) {
-    for (const screen of screens) screen.hidden = screen.id !== id;
+    for (const screen of document.querySelectorAll('.card > section')) screen.hidden = screen.id !== id;
+    byId(id).scrollTop = 0;
     byId(id).querySelector('h1, h2').focus({ preventScroll: true });
   }
 
@@ -63,13 +85,10 @@
     byId('check').hidden = false;
     byId('retry').hidden = byId('complete').hidden = true;
     updateNumbers();
-    show('quiz');
-    byId('quiz').scrollTop = 0;
   }
 
   viewer.onclick = () => viewer.close();
-  byId('start').onclick = byId('retry').onclick = startRound;
-  byId('back').onclick = () => show('greeting');
+  byId('retry').onclick = startRound;
   byId('check').onclick = () => {
     if (choices.length !== photos.length) return;
     const correct = choices.every((tile, i) => Number(tile.dataset.id) === photos[i]);
@@ -90,7 +109,8 @@
   const player = byId('player');
   const checkMusic = byId('music-check');
   const status = byId('audio-status');
-  const source = status.textContent;
+  const musicHint = byId('music').querySelector('.hint');
+  const questionHint = musicHint.textContent;
   let activeCover;
 
   function pauseTrack() {
@@ -98,14 +118,14 @@
     activeCover?.setAttribute('aria-pressed', 'false');
   }
 
-  function listen(track, cover) {
-    status.textContent = source;
-    if (activeCover === cover && !player.paused) {
-      pauseTrack();
-      return;
-    }
+  function playSelection(selection) {
+    const cover = selection.closest('.track').querySelector('.cover');
+    if (activeCover === cover && !player.paused) return;
+    status.textContent = '';
     pauseTrack();
-    if (activeCover !== cover || player.error) player.src = track.preview;
+    if (activeCover !== cover || player.error) {
+      player.src = greetingContent.tracks[selection.value].preview;
+    }
     activeCover = cover;
     cover.setAttribute('aria-pressed', 'true');
     player.play().catch(error => {
@@ -115,7 +135,32 @@
     });
   }
 
-  player.onended = pauseTrack;
+  function revealTrack(selection) {
+    const winner = selection.closest('.track');
+    const cover = winner.querySelector('.cover');
+    playSelection(selection);
+
+    const grid = tracks.getBoundingClientRect();
+    const start = winner.getBoundingClientRect();
+    winner.style.setProperty('--start-inset', [
+      start.top - grid.top, grid.right - start.right,
+      grid.bottom - start.bottom, start.left - grid.left
+    ].map(n => n + 'px').join(' '));
+
+    for (const row of tracks.children) {
+      if (row !== winner) row.inert = true;
+    }
+    selection.disabled = true;
+    // Keep the original grid cell occupied while the card expands over it.
+    const spacer = document.createElement('div');
+    spacer.className = 'track-spacer';
+    winner.before(spacer);
+    winner.classList.add('winner');
+    tracks.setAttribute('role', 'group');
+    musicHint.textContent = 'Нажимай на обложку, чтобы ставить на паузу и продолжать слушать.';
+    cover.focus({ preventScroll: true });
+  }
+
   function makeTrack(track, index) {
     const row = document.createElement('div');
     row.className = 'track';
@@ -123,30 +168,35 @@
       '<label><span><strong></strong><small></small></span><input type="radio" name="song"></label>';
     const cover = row.querySelector('button');
     cover.setAttribute('aria-label', 'Слушать ' + track.artist + ' — ' + track.title);
-    cover.onclick = () => listen(track, cover);
+    const input = row.querySelector('input');
+    input.value = index;
+    cover.onclick = () => {
+      if (!input.checked) input.click();
+      else if (player.paused) playSelection(input);
+      else pauseTrack();
+    };
     const img = row.querySelector('img');
     img.onerror = () => { img.hidden = true; };
     img.src = track.cover;
     row.querySelector('strong').textContent = track.title;
     row.querySelector('small').textContent = track.artist;
-    row.querySelector('input').value = index;
     return row;
   }
 
-  byId('next').onclick = () => {
+  function startMusic() {
+    activeCover = null;
+    tracks.setAttribute('role', 'radiogroup');
+    musicHint.textContent = questionHint;
     tracks.replaceChildren(...greetingContent.tracks.map(makeTrack));
     checkMusic.textContent = 'Проверить';
     checkMusic.disabled = true;
     checkMusic.hidden = false;
-    status.textContent = source;
+    status.textContent = '';
     byId('music-success').hidden = true;
     show('music');
-  };
-  byId('music-back').onclick = () => {
-    pauseTrack();
-    show('quiz');
-  };
-  tracks.onchange = () => {
+  }
+  tracks.onchange = event => {
+    playSelection(event.target);
     checkMusic.disabled = false;
     checkMusic.textContent = 'Проверить';
   };
@@ -158,11 +208,92 @@
       checkMusic.disabled = true;
       return;
     }
-    pauseTrack();
-    for (const input of tracks.querySelectorAll('input')) input.disabled = true;
+    revealTrack(selection);
     checkMusic.hidden = true;
     byId('music-success').hidden = false;
   };
+
+  function createChoice(question, index) {
+    const screen = byId('choice-template').content.firstElementChild.cloneNode(true);
+    screen.id = 'choice-' + index;
+    const title = screen.querySelector('h2');
+    title.id = screen.id + '-title';
+    title.textContent = question.title;
+    screen.setAttribute('aria-labelledby', title.id);
+    const answers = screen.querySelector('.answers');
+    const check = screen.querySelector('.check');
+    const success = screen.querySelector('.success');
+    question.answers.forEach((text, i) => {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = screen.id;
+      input.value = i;
+      label.append(input, text);
+      answers.append(label);
+    });
+    answers.onchange = () => {
+      check.disabled = false;
+      check.textContent = 'Проверить';
+    };
+    check.onclick = () => {
+      if (Number(answers.querySelector(':checked').value) !== question.correctIndex) {
+        check.textContent = 'Попробуй ещё раз';
+        check.disabled = true;
+        return;
+      }
+      for (const input of answers.querySelectorAll('input')) input.disabled = true;
+      check.hidden = true;
+      success.hidden = false;
+      success.querySelector('button').focus();
+    };
+    byId('mail').before(screen);
+    return {
+      screen,
+      reset() {
+        for (const input of answers.querySelectorAll('input')) {
+          input.checked = false;
+          input.disabled = false;
+        }
+        check.hidden = false;
+        check.disabled = true;
+        check.textContent = 'Проверить';
+        success.hidden = true;
+      }
+    };
+  }
+
+  const questionTypes = {
+    photos: () => ({ screen: byId('quiz'), reset: startRound }),
+    music: () => ({ screen: byId('music'), reset: startMusic, leave: pauseTrack }),
+    choice: createChoice
+  };
+  const questions = greetingContent.questions.map((question, index) =>
+    questionTypes[question.type](question, index)
+  );
+
+  function openQuestion(index, reset) {
+    if (index < 0) return show('greeting');
+    if (index === questions.length) return show('mail');
+    const question = questions[index];
+    if (reset) question.reset();
+    show(question.screen.id);
+  }
+
+  questions.forEach(({ screen, leave }, index) => {
+    screen.querySelector('.step').textContent = 'Вопрос ' + (index + 1);
+    const next = screen.querySelector('.success button');
+    next.textContent = index === questions.length - 1 ? 'К подарку →' : 'Дальше →';
+    next.onclick = () => {
+      leave?.();
+      openQuestion(index + 1, true);
+    };
+    screen.querySelector('.back').onclick = () => {
+      leave?.();
+      openQuestion(index - 1, false);
+    };
+  });
+  byId('start').onclick = () => openQuestion(0, true);
 
   byId('open-letter').addEventListener('click', () => {
     if (opening) return;
@@ -179,7 +310,6 @@
 
   byId('restart').addEventListener('click', () => {
     choices.length = 0;
-    byId('invitation').textContent = '';
     byId('location').textContent = '';
     show('greeting');
   });

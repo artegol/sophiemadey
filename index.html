@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#390d0c">
+  <meta name="theme-color" content="#12483c">
   <title>С Новым годом, любимая!</title>
   <link rel="icon" href="img/heart.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -12,7 +12,13 @@
   <script defer src="snow.js"></script>
 </head>
 <body>
+  <div class="stickers" aria-hidden="true"></div>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <filter id="sticker-alpha">
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="2" intercept="-1"/>
+      </feComponentTransfer>
+    </filter>
     <symbol id="arrow" viewBox="0 0 24 16">
       <path d="M1 8h21m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.3"/>
     </symbol>
@@ -44,30 +50,43 @@
 
     <section id="quiz" class="paper" aria-labelledby="question" hidden>
       <button class="back" id="back" type="button"><svg aria-hidden="true"><use href="#arrow"/></svg> Назад</button>
-      <p id="progress">Вопрос 1</p>
+      <p id="progress" class="step"></p>
       <h2 id="question" tabindex="-1">Наш год в фотографиях</h2>
       <p id="guide">Нажимай на фото от самого раннего до самого позднего. Нажми ещё раз, чтобы снять номер.</p>
       <div id="photos"></div>
       <div class="actions">
         <button id="check" disabled>Проверить</button>
         <button id="retry" hidden>Попробовать снова</button>
-        <div id="complete" hidden>Всё верно! <button id="next">Дальше →</button></div>
+        <div id="complete" class="success" hidden>Всё верно! <button id="next"></button></div>
       </div>
     </section>
 
     <section id="music" class="paper" aria-labelledby="music-title" hidden>
       <button class="back" id="music-back"><svg aria-hidden="true"><use href="#arrow"/></svg> Назад</button>
-      <p class="step">Вопрос 2</p>
+      <p class="step"></p>
       <h2 id="music-title" tabindex="-1">Какая песня является нашей самой любимой по версии Spotify?</h2>
-      <p class="hint">Нажми на обложку, чтобы послушать, и на название, чтобы выбрать ответ.</p>
+      <p class="hint">Выбери песню, чтобы послушать. Нажми на её обложку для паузы.</p>
       <div id="tracks" role="radiogroup" aria-labelledby="music-title"></div>
-      <audio id="player" preload="none"></audio>
-      <p class="hint" id="audio-status" role="status">Фрагменты из Apple Music</p>
+      <audio id="player" preload="none" loop></audio>
+      <p class="hint" id="audio-status" role="status"></p>
       <div class="actions" aria-live="polite">
         <button id="music-check" disabled>Проверить</button>
-        <p id="music-success" hidden>Всё верно!</p>
+        <div id="music-success" class="success" hidden>Всё верно! <button></button></div>
       </div>
     </section>
+
+    <template id="choice-template">
+      <section class="paper choice" hidden>
+        <button class="back"><svg aria-hidden="true"><use href="#arrow"/></svg> Назад</button>
+        <p class="step"></p>
+        <h2 tabindex="-1"></h2>
+        <div class="answers"></div>
+        <div class="actions" aria-live="polite">
+          <button class="check" disabled>Проверить</button>
+          <div class="success" hidden>Всё верно! <button></button></div>
+        </div>
+      </section>
+    </template>
 
     <dialog id="viewer" aria-label="Фотография крупным планом">
       <img alt="Увеличенная фотография">
@@ -90,7 +109,7 @@
     <section class="paper note" id="note" aria-labelledby="note-title" hidden>
       <img src="img/heart.svg" width="38" height="38" alt="">
       <h2 id="note-title" class="script" tabindex="-1">Любимая!</h2>
-      <p id="invitation"></p>
+      <p id="invitation">Ты ответила на все вопросы! Осталось найти подарок.</p>
       <p id="location"></p>
       <p class="script signature">Я люблю тебя</p>
       <button class="link" id="restart" type="button">Начать сначала</button>
