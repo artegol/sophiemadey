@@ -30,9 +30,15 @@
   let opening = false;
 
   function show(id) {
+    sleigh.stop();
     for (const screen of document.querySelectorAll('.card > section')) screen.hidden = screen.id !== id;
     byId(id).scrollTop = 0;
     byId(id).querySelector('h1, h2').focus({ preventScroll: true });
+  }
+
+  function celebrate(success) {
+    success.hidden = false;
+    sleigh.fly();
   }
 
   function updateNumbers() {
@@ -102,15 +108,58 @@
     }
     grid.replaceChildren(...choices);
     byId('guide').textContent = 'Вот каким был наш год вместе!';
-    byId('complete').hidden = false;
+    celebrate(byId('complete'));
   };
 
   const tracks = byId('tracks');
   const player = byId('player');
+  const soundtrack = byId('soundtrack');
+  const soundToggle = byId('sound-toggle');
+  const soundPrompt = soundToggle.querySelector('span');
+  let soundEnabled = true;
+  soundtrack.volume = .2;
+
+  function showSoundState(on, blocked = false) {
+    soundPrompt.hidden = !blocked;
+    soundToggle.setAttribute('aria-label', blocked ? soundPrompt.textContent : 'Звук открытки');
+    soundToggle.setAttribute('aria-pressed', String(on));
+    soundToggle.title = on ? 'Выключить звук' : 'Включить звук';
+  }
+
+  function syncBackground() {
+    if (!soundEnabled || !player.paused) {
+      soundtrack.pause();
+      return;
+    }
+    if (!soundtrack.paused) return;
+    soundtrack.play().catch(error => {
+      if (error.name !== 'AbortError' && soundtrack.paused && player.paused) {
+        showSoundState(false, soundEnabled && error.name === 'NotAllowedError');
+      }
+    });
+  }
+
+  soundtrack.onplaying = player.onplaying = () => showSoundState(soundEnabled);
+  soundToggle.onclick = () => {
+    soundEnabled = soundToggle.getAttribute('aria-pressed') !== 'true';
+    player.muted = !soundEnabled;
+    showSoundState(soundEnabled);
+    syncBackground();
+  };
+  // Start at the first browser-permitted gesture, even before the quiz begins.
+  function retryAutoplay(event) {
+    if (soundPrompt.hidden || event.repeat || soundToggle.contains(event.target)) return;
+    if (event.type === 'pointerdown' && event.pointerType !== 'mouse') return;
+    syncBackground();
+  }
+  for (const type of ['pointerdown', 'pointerup', 'keydown', 'click']) {
+    document.addEventListener(type, retryAutoplay);
+  }
+  player.onplay = player.onpause = syncBackground;
+  syncBackground();
   const checkMusic = byId('music-check');
   const status = byId('audio-status');
   const musicHint = byId('music').querySelector('.hint');
-  const questionHint = musicHint.textContent;
   let activeCover;
 
   function pauseTrack() {
@@ -128,6 +177,7 @@
     }
     activeCover = cover;
     cover.setAttribute('aria-pressed', 'true');
+    soundtrack.pause();
     player.play().catch(error => {
       if (error.name === 'AbortError' || cover !== activeCover) return;
       pauseTrack();
@@ -140,8 +190,9 @@
     const cover = winner.querySelector('.cover');
     playSelection(selection);
 
-    const grid = tracks.getBoundingClientRect();
     const start = winner.getBoundingClientRect();
+    musicHint.hidden = true;
+    const grid = tracks.getBoundingClientRect();
     winner.style.setProperty('--start-inset', [
       start.top - grid.top, grid.right - start.right,
       grid.bottom - start.bottom, start.left - grid.left
@@ -157,7 +208,6 @@
     winner.before(spacer);
     winner.classList.add('winner');
     tracks.setAttribute('role', 'group');
-    musicHint.textContent = 'Нажимай на обложку, чтобы ставить на паузу и продолжать слушать.';
     cover.focus({ preventScroll: true });
   }
 
@@ -186,7 +236,7 @@
   function startMusic() {
     activeCover = null;
     tracks.setAttribute('role', 'radiogroup');
-    musicHint.textContent = questionHint;
+    musicHint.hidden = false;
     tracks.replaceChildren(...greetingContent.tracks.map(makeTrack));
     checkMusic.textContent = 'Проверить';
     checkMusic.disabled = true;
@@ -210,7 +260,7 @@
     }
     revealTrack(selection);
     checkMusic.hidden = true;
-    byId('music-success').hidden = false;
+    celebrate(byId('music-success'));
   };
 
   function createChoice(question, index) {
@@ -243,14 +293,16 @@
         return;
       }
       for (const input of answers.querySelectorAll('input')) input.disabled = true;
+      if (question.reveal) title.textContent = question.reveal;
       check.hidden = true;
-      success.hidden = false;
+      celebrate(success);
       success.querySelector('button').focus();
     };
     byId('mail').before(screen);
     return {
       screen,
       reset() {
+        title.textContent = question.title;
         for (const input of answers.querySelectorAll('input')) {
           input.checked = false;
           input.disabled = false;
@@ -281,9 +333,11 @@
   }
 
   questions.forEach(({ screen, leave }, index) => {
-    screen.querySelector('.step').textContent = 'Вопрос ' + (index + 1);
+    const category = greetingContent.questions[index].category;
+    screen.querySelector('.step').textContent = 'Вопрос ' + (index + 1) + (category ? ' · ' + category : '');
     const next = screen.querySelector('.success button');
     next.textContent = index === questions.length - 1 ? 'К подарку →' : 'Дальше →';
+    next.setAttribute('aria-label', 'Ответ верный. ' + next.textContent);
     next.onclick = () => {
       leave?.();
       openQuestion(index + 1, true);
@@ -298,14 +352,44 @@
   byId('open-letter').addEventListener('click', () => {
     if (opening) return;
     opening = true;
-    byId('mail').classList.add('opening');
-    const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 850;
-    setTimeout(() => {
-      byId('location').textContent = location;
+    const mail = byId('mail');
+    const note = byId('note');
+    byId('location').textContent = location;
+
+    function finish() {
+      note.inert = false;
       show('note');
-      byId('mail').classList.remove('opening');
+      mail.classList.remove('opening');
       opening = false;
-    }, delay);
+    }
+
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finish();
+      return;
+    }
+
+    // Measure the actual letter and envelope before starting their shared animation.
+    note.inert = true;
+    note.hidden = false;
+    note.scrollTop = 0;
+    const envelope = mail.querySelector('.envelope').getBoundingClientRect();
+    const sheet = note.getBoundingClientRect();
+    const scale = Math.min(envelope.width * .92 / sheet.width, envelope.height * .91 / sheet.height);
+    const offset = envelope.top + envelope.height / 2 - sheet.top - sheet.height / 2;
+    note.style.setProperty('--folded-scale', scale);
+    note.style.setProperty('--lift-scale', Math.min(.46, scale * 1.65));
+    note.style.setProperty('--start-y', offset + 'px');
+    note.style.setProperty('--lift-y', -sheet.height * .21 + 'px');
+    mail.style.setProperty('--drop', envelope.height * 1.05 + 'px');
+    mail.classList.add('opening');
+    function onFinish(event) {
+      if (event.animationName !== 'draw-letter') return;
+      note.removeEventListener('animationend', onFinish);
+      note.removeEventListener('animationcancel', onFinish);
+      finish();
+    }
+    note.addEventListener('animationend', onFinish);
+    note.addEventListener('animationcancel', onFinish);
   });
 
   byId('restart').addEventListener('click', () => {

@@ -8,11 +8,23 @@
   <link rel="icon" href="img/heart.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script defer src="content.js"></script>
+  <script defer src="sleigh.js"></script>
   <script defer src="app.js"></script>
   <script defer src="snow.js"></script>
 </head>
 <body>
   <div class="stickers" aria-hidden="true"></div>
+  <audio id="soundtrack" src="music/let-it-snow.mp3" autoplay loop preload="auto"></audio>
+  <button id="sound-toggle" type="button" aria-label="Звук открытки" aria-pressed="true" title="Выключить звук">
+    <span hidden>Включить музыку</span>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+      <path d="M3 9h4l5-4v14l-5-4H3z"/>
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path class="waves" d="M15 9q3 3 0 6m3-9q6 6 0 12"/>
+        <path class="mute" d="m16 10 5 5m0-5-5 5"/>
+      </g>
+    </svg>
+  </button>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <filter id="sticker-alpha">
       <feComponentTransfer>
@@ -26,6 +38,7 @@
 
   <main class="card">
     <canvas id="snow" aria-hidden="true"></canvas>
+    <canvas id="sleigh" aria-hidden="true" hidden></canvas>
 
     <section class="greeting" id="greeting" aria-labelledby="title">
       <h1 class="script" id="title" tabindex="-1">
@@ -36,7 +49,7 @@
       </h1>
       <p class="intro">Дорогая София! Это наш второй Новый год вместе и я очень хочу завершить этот прекрасный год так, чтобы ты была невероятно счастлива тому как он прошел! Чтобы получить финальный подарок тебе нужно пройти небольшой тест по этому году, после чего я дам тебе подсказку</p>
       <button class="link" id="start" type="button">Начать тест <svg aria-hidden="true"><use href="#arrow"/></svg></button>
-      <svg class="stamp" viewBox="214 144 588 736" aria-hidden="true">
+      <svg class="stamp" viewBox="214 144 1240 736" aria-hidden="true">
         <mask id="perforation" maskUnits="userSpaceOnUse" x="214" y="144" width="588" height="736">
           <rect x="214" y="144" width="588" height="736" fill="white"/>
           <g stroke="black" stroke-width="29" stroke-linecap="round">
@@ -45,6 +58,7 @@
           </g>
         </mask>
         <image href="img/mark.jpg" width="1024" height="1024" mask="url(#perforation)"/>
+        <image href="img/mark-tree.png" width="1024" height="1024" transform="translate(652 0)" mask="url(#perforation)"/>
       </svg>
     </section>
 
@@ -57,7 +71,7 @@
       <div class="actions">
         <button id="check" disabled>Проверить</button>
         <button id="retry" hidden>Попробовать снова</button>
-        <div id="complete" class="success" hidden>Всё верно! <button id="next"></button></div>
+        <div id="complete" class="success" hidden><button id="next"></button></div>
       </div>
     </section>
 
@@ -71,7 +85,7 @@
       <p class="hint" id="audio-status" role="status"></p>
       <div class="actions" aria-live="polite">
         <button id="music-check" disabled>Проверить</button>
-        <div id="music-success" class="success" hidden>Всё верно! <button></button></div>
+        <div id="music-success" class="success" hidden><button></button></div>
       </div>
     </section>
 
@@ -83,7 +97,7 @@
         <div class="answers"></div>
         <div class="actions" aria-live="polite">
           <button class="check" disabled>Проверить</button>
-          <div class="success" hidden>Всё верно! <button></button></div>
+          <div class="success" hidden><button></button></div>
         </div>
       </section>
     </template>
@@ -97,7 +111,6 @@
       <h2 class="script" id="mail-title" tabindex="-1">Для тебя</h2>
       <button id="open-letter" type="button">
         <span class="envelope" aria-hidden="true">
-          <span class="page"></span>
           <span class="pocket"></span>
           <span class="flap"></span>
           <span class="seal"><img src="img/heart.svg" width="30" height="30" alt=""></span>
